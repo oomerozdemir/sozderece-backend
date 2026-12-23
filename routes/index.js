@@ -26,6 +26,8 @@ import yksApplicationRoutes from "./public/yksApplication.routes.js";
 import subscriptionRoutes from "./public/subscription.routes.js";
 import trackingRoutes from "./public/tracking.routes.js";
 import waitlistRoutes from "./public/waitlist.routes.js";
+// KAMPANYA: yilbasi-2027
+import campaignRoutes from "./public/campaign.routes.js";
 
 
 // 🔐 Admin routes
@@ -60,6 +62,8 @@ router.use("/", yksApplicationRoutes);
 router.use("/", subscriptionRoutes);
 router.use("/", trackingRoutes);
 router.use("/waitlist", waitlistRoutes);
+// KAMPANYA: yilbasi-2027
+router.use("/", campaignRoutes);
 
 
 

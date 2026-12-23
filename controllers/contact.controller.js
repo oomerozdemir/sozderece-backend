@@ -4,6 +4,8 @@ import dotenv from "dotenv";
 import axios from "axios";
 import crypto from "crypto";
 import { emailShell, infoCard, noteCard } from "../utils/sendEmail.js";
+// KAMPANYA: yilbasi-2027
+import { isWithinYilbasiKampanyasiPenceresi } from "../utils/yilbasiKampanyasi.js";
 
 dotenv.config();
 
@@ -248,7 +250,9 @@ export const createContact = async (req, res) => {
             ["Durumu", `${safe.role} · ${safe.examType} · ${safe.gradeStatus}`],
             ["Telefon", `<a href="tel:${safe.phone}" style="color:#1e1b3a;">${safe.phone}</a>`],
             ["E-posta", safe.email || "—"],
-          ])}
+            // KAMPANYA: yilbasi-2027 — sadece bilgi amaçlı etiket, hiçbir fiyat/ödeme hesabını etkilemez.
+            isWithinYilbasiKampanyasiPenceresi() ? ["Kaynak", "Yılbaşı"] : null,
+          ].filter(Boolean))}
           ${infoCard(
             [
               ["Randevu Tarihi", safe.meetingDate],
