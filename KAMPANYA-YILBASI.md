@@ -1,6 +1,6 @@
 # Yılbaşı 2027 Kampanyası (yilbasi-2027)
 
-YKS Tam Kapsamlı Paket (`yks-kocluk-paketi`) ve LGS Koçluk Paketi (`lgs-kocluk-paketi`), "4 Hafta" planı: 3.890 TL → 3.590 TL, 24 Aralık 2026 10:00 – 4 Ocak 2027 23:59 (İstanbul).
+YKS Tam Kapsamlı Paket (`yks-kocluk-paketi`) ve LGS Koçluk Paketi (`lgs-kocluk-paketi`), "4 Hafta" planı: 3.890 TL → 3.590 TL, 24 Aralık 2026 10:00 – 31 Aralık 2026 23:59 (İstanbul).
 
 ## Tek kaynak
 

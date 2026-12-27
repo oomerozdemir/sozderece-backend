@@ -21,7 +21,7 @@ export const YILBASI_KAMPANYASI = {
 // e-posta etiketi yanlış pencerede görünür (ödeme tutarını etkilemez).
 export const YILBASI_KAMPANYASI_PENCERESI = {
   startsAt: new Date("2026-12-24T07:00:00.000Z"),
-  endsAt: new Date("2027-01-04T20:59:59.000Z"),
+  endsAt: new Date("2026-12-31T20:59:59.000Z"),
 };
 
 export function isWithinYilbasiKampanyasiPenceresi(now = new Date()) {

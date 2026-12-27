@@ -8,7 +8,7 @@ const yksPlan = {
   unitPrice: 389000,
   campaignLabel: "Yeni yıl fiyatı",
   campaignStartsAt: "2026-12-24T07:00:00.000Z", // 24 Ara 10:00 İstanbul
-  campaignEndsAt: "2027-01-04T20:59:59.000Z", // 4 Oca 23:59:59 İstanbul
+  campaignEndsAt: "2026-12-31T20:59:59.000Z", // 31 Ara 23:59:59 İstanbul
   campaignUnitPrice: 359000,
 };
 const lgsPlan = { ...yksPlan };
@@ -27,13 +27,13 @@ describe("isPlanCampaignActive — yilbasi-2027 sınır tarihleri", () => {
     expect(isPlanCampaignActive(yksPlan)).toBe(true);
   });
 
-  it("4 Ocak 23:59 İstanbul (bitişe 59 sn kala) → aktif", () => {
-    jest.useFakeTimers().setSystemTime(new Date("2027-01-04T20:59:00.000Z"));
+  it("31 Aralık 23:59 İstanbul (bitişe 59 sn kala) → aktif", () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-12-31T20:59:00.000Z"));
     expect(isPlanCampaignActive(yksPlan)).toBe(true);
   });
 
-  it("5 Ocak 00:00 İstanbul (bitişten 1 sn sonra) → pasif", () => {
-    jest.useFakeTimers().setSystemTime(new Date("2027-01-04T21:00:00.000Z"));
+  it("1 Ocak 00:00 İstanbul (bitişten 1 sn sonra) → pasif", () => {
+    jest.useFakeTimers().setSystemTime(new Date("2026-12-31T21:00:00.000Z"));
     expect(isPlanCampaignActive(yksPlan)).toBe(false);
   });
 
