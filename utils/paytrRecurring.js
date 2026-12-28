@@ -31,12 +31,16 @@ const PAYTR_TOKEN_ENDPOINT = "https://www.paytr.com/odeme/api/get-token";
  * 05.09.2026'da doğrudan test edilip doğrulandı (bkz. dosya başındaki not).
  * @returns {Promise<{ok: true, token: string} | {ok: false, reason: string}>}
  */
-export async function getClassicIframeToken({ merchantOid, userIp, email, totalPriceTL, cart, userName, userAddress, userPhone, testMode }) {
+export async function getClassicIframeToken({ merchantOid, userIp, email, totalPriceTL, cart, userName, userAddress, userPhone, testMode, maxInstallment }) {
   const { merchant_id, merchant_key, merchant_salt } = getCreds();
   const test_mode = testMode ?? (process.env.PAYTR_TEST_MODE || "0");
   const currency = "TL";
   const no_installment = "0";
-  const max_installment = "0"; // "0" = sınır yok, PayTR mağaza ayarındaki azami taksiti uygular
+  // SINAVA-KADAR: 2027 — çağıran yer (prepareOrder) bir kademenin azami
+  // taksit sayısını geçerse PayTR'ye o sınır gönderilir; aksi halde (tüm
+  // diğer siparişler) davranış eskisi gibi "0" (sınır yok, PayTR mağaza
+  // ayarındaki azami taksiti uygular) olarak kalır.
+  const max_installment = Number.isInteger(maxInstallment) && maxInstallment > 0 ? String(maxInstallment) : "0";
   const timeout_limit = "30";
 
   const payment_amount = parseInt((parseFloat(totalPriceTL) * 100).toFixed(0));

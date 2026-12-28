@@ -8,6 +8,7 @@ import { v4 as uuidv4 } from "uuid";
 import { cleanMerchantOid, cleanPrice, requireFields, getUserIp } from "../utils/helpers.js";
 import { getPackageConfig } from "../utils/packageCatalog.js";
 import { getAllValidUnitPrices } from "../utils/packagePricing.js";
+import { SINAVA_KADAR_2027, getSinavaKadarOverride, isKnownSinavaKadarPriceKurus } from "../utils/sinavaKadar2027.js";
 import { findActivePriceLock } from "../utils/priceLock.js";
 import { ensureOnboardingForOrder } from "../utils/onboarding.js";
 import { getClassicIframeToken } from "../utils/paytrRecurring.js";
@@ -112,6 +113,12 @@ export const prepareOrder = async (req, res) => {
     // gelen her kalemin fiyatı, o paketin o an geçerli meşru fiyatlarından
     // biriyle eşleşmeli — aksi halde devtools'tan düşürülmüş bir tutarla
     // ödeme tamamlanabilir.
+    // SINAVA-KADAR: 2027 — aşağıdaki doğrulama döngüsünde, kapsamdaki bir
+    // paket o an "tier" fazındaysa PayTR'ye gidecek azami taksit sayısı
+    // burada toplanır (tüm diğer siparişlerde null kalır → paytrRecurring.js
+    // eskisi gibi sınırsız/"0" gönderir).
+    let sinavaKadarMaxInstallment = null;
+
     if (!useServerCart) {
       for (const item of cleanedCart) {
         if (!item.slug) continue;
@@ -151,6 +158,17 @@ export const prepareOrder = async (req, res) => {
         const claimedKurus = Math.round(item.price * 100);
         const matches = validPrices.some((p) => Math.abs(p - claimedKurus) <= 1);
         if (!matches) {
+          // SINAVA-KADAR: 2027 — "unavailable" fazında (1 Mayıs 2027+) bu
+          // paketin Sınava Kadar fiyatlarından biri (statik eski 27.900 ya da
+          // herhangi bir eski kademe tutarı) tekrar gönderilmeye çalışılırsa,
+          // genel "doğrulanamadı" yerine anlaşılır, ayrı bir hata dönülür.
+          const sinavaKadarStatus = getSinavaKadarOverride(item.slug, SINAVA_KADAR_2027.planIndex);
+          if (sinavaKadarStatus?.phase === "unavailable" && isKnownSinavaKadarPriceKurus(claimedKurus)) {
+            return res.status(400).json({
+              error: "Sınava Kadar seçeneği bu tarihten itibaren satın alınamıyor.",
+              code: "SINAVA_KADAR_UNAVAILABLE",
+            });
+          }
           // Müşteri tam olarak bir kampanya fiyatını göndermiş ama o kampanya
           // şu an artık geçerli DEĞİLSE (tam o sırada bitmiş olabilir), genel
           // "doğrulanamadı" yerine ayrı bir kod dönülür — frontend bunu
@@ -165,6 +183,18 @@ export const prepareOrder = async (req, res) => {
             `🚨 prepareOrder fiyat uyuşmazlığı: slug=${item.slug} claimed=${claimedKurus} valid=[${validPrices.join(",")}]`
           );
           return res.status(400).json({ error: "Fiyat bilgisi doğrulanamadı. Lütfen sayfayı yenileyip tekrar deneyin." });
+        }
+
+        // SINAVA-KADAR: 2027 — fiyat bu kademeyle eşleştiyse, PayTR'ye
+        // gidecek azami taksit sayısını da burada belirle. Birden fazla
+        // kalem varsa (bugün tek kalemlik akışlarda olmaz ama ileride olursa)
+        // en düşük sınır kullanılır.
+        const sinavaKadarStatus = getSinavaKadarOverride(item.slug, SINAVA_KADAR_2027.planIndex);
+        if (sinavaKadarStatus?.phase === "tier" && Math.abs(sinavaKadarStatus.tier.priceKurus - claimedKurus) <= 1) {
+          sinavaKadarMaxInstallment =
+            sinavaKadarMaxInstallment == null
+              ? sinavaKadarStatus.tier.maxInstallment
+              : Math.min(sinavaKadarMaxInstallment, sinavaKadarStatus.tier.maxInstallment);
         }
       }
     }
@@ -189,6 +219,8 @@ export const prepareOrder = async (req, res) => {
       userName: `${billingInfo.name} ${billingInfo.surname}`.trim(),
       userAddress: billingInfo.address,
       userPhone: billingInfo.phone,
+      // SINAVA-KADAR: 2027
+      maxInstallment: sinavaKadarMaxInstallment,
     });
 
     if (!tokenResult.ok) {

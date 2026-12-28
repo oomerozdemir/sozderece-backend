@@ -1,5 +1,6 @@
 import prisma from "./prisma.js";
 import { toDayStart } from "./istanbulTime.js";
+import { getSinavaKadarOverride } from "./sinavaKadar2027.js";
 
 // "Kasım İndirimi" (ve benzeri gelecekteki) plan-seviyesi kampanyalar için
 // tek source-of-truth — hem gerçek tahsilat (computeUnitPriceForPackage),
@@ -55,6 +56,16 @@ export async function getServerUnitPrice(slug, planIndex) {
 
 export function computeUnitPriceForPackage(dbPkg, planIndex) {
   const pkgPlans = Array.isArray(dbPkg.plans) ? dbPkg.plans : [];
+
+  // SINAVA-KADAR: 2027 — "tier" fazında bu planın fiyatı DB'deki statik
+  // unitPrice yerine aya göre düşen kademe fiyatından gelir; "unavailable"
+  // fazında bu plan artık hiç satın alınamaz (null = geçerli fiyat yok).
+  // "legacy" fazında (1 Ocak 2027 öncesi) hiçbir şey değişmez, aşağıdaki
+  // mevcut mantık aynen çalışır.
+  const sinavaKadarStatus = getSinavaKadarOverride(dbPkg.slug, planIndex);
+  if (sinavaKadarStatus?.phase === "tier") return sinavaKadarStatus.tier.priceKurus;
+  if (sinavaKadarStatus?.phase === "unavailable") return null;
+
   const selectedPlan =
     planIndex !== undefined && planIndex !== null && !Number.isNaN(parseInt(planIndex))
       ? pkgPlans[parseInt(planIndex)]
@@ -121,7 +132,19 @@ export function getAllValidUnitPrices(dbPkg) {
     prices.add(dbPkg.unitPrice);
   }
 
-  for (const plan of pkgPlans) {
+  for (let i = 0; i < pkgPlans.length; i++) {
+    const plan = pkgPlans[i];
+    // SINAVA-KADAR: 2027 — bu plan kapsamdaysa (YKS/LGS, planIndex 1),
+    // "tier" fazında yalnızca o kademenin fiyatı geçerli sayılır (eski statik
+    // unitPrice'a düşülmez); "unavailable" fazında bu planın HİÇBİR fiyatı
+    // geçerli değildir (satın alınamaz).
+    const sinavaKadarStatus = getSinavaKadarOverride(dbPkg.slug, i);
+    if (sinavaKadarStatus?.phase === "tier") {
+      prices.add(sinavaKadarStatus.tier.priceKurus);
+      continue;
+    }
+    if (sinavaKadarStatus?.phase === "unavailable") continue;
+
     if (isPlanCampaignActive(plan)) {
       prices.add(plan.campaignUnitPrice);
     } else if (plan?.unitPrice) {
